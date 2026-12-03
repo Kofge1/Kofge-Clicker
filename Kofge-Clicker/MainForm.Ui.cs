@@ -1319,9 +1319,21 @@ public sealed partial class MainForm
             return;
         }
 
-        Update();
-        Opacity = targetOpacity;
-        RemoveLayeredWindowStyleIfOpaque(targetOpacity);
+        RepaintWindowAndChildren();
+        if (Opacity != targetOpacity)
+        {
+            Opacity = targetOpacity;
+            RemoveLayeredWindowStyleIfOpaque(targetOpacity);
+            RepaintWindowAndChildren();
+        }
+    }
+
+    private void RepaintWindowAndChildren()
+    {
+        // Control.Update only paints the form; native child windows need repainting too.
+        NativeMethods.RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero,
+            NativeMethods.RdwInvalidate | NativeMethods.RdwErase |
+            NativeMethods.RdwAllChildren | NativeMethods.RdwUpdateNow);
     }
 
     private void RemoveLayeredWindowStyleIfOpaque(double targetOpacity)

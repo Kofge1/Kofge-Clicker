@@ -262,6 +262,10 @@ public sealed partial class MainForm : PixelThemedForm
         if (disposing && !_resourcesDisposed)
         {
             _resourcesDisposed = true;
+            _inputHook.InputChanged -= OnGlobalInputChanged;
+            _inputHook.MouseDownObserved -= OnMouseDownObserved;
+            _inputHook.InputObserved -= OnMacroInputObserved;
+            _inputHook.Dispose();
             CancelUpdateWork();
             CancelReviewPrompt();
             _macroCountdownCts?.Cancel();
@@ -307,9 +311,6 @@ public sealed partial class MainForm : PixelThemedForm
             _notificationToast.Dispose();
             _trayIcon.Dispose();
             _trayMenu.Dispose();
-            _inputHook.MouseDownObserved -= OnMouseDownObserved;
-            _inputHook.InputObserved -= OnMacroInputObserved;
-            _inputHook.Dispose();
             _enabledStatusIcon?.Dispose();
             _disabledStatusIcon?.Dispose();
             _activeStatusIcon?.Dispose();

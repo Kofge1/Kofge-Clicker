@@ -46,9 +46,10 @@ public sealed class GlobalInputHook : IDisposable
     private readonly NativeMethods.HookProc _mouseProc;
     private readonly ConcurrentDictionary<string, byte> _downTokens = new(StringComparer.OrdinalIgnoreCase);
     private readonly byte[] _translationKeyboardState = new byte[256];
+    private readonly InputHookThread _thread;
     private IntPtr _keyboardHook;
     private IntPtr _mouseHook;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     public event EventHandler<GlobalInputEventArgs>? InputChanged;
     public event Action<string, uint, int, int>? MouseDownObserved;
@@ -59,19 +60,28 @@ public sealed class GlobalInputHook : IDisposable
     {
         _keyboardProc = KeyboardHookCallback;
         _mouseProc = MouseHookCallback;
+        _thread = new InputHookThread(InstallHooks, UninstallHooks);
     }
 
     public void Start()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_keyboardHook != IntPtr.Zero && _mouseHook != IntPtr.Zero)
-        {
-            return;
-        }
+        _thread.Start();
+    }
 
+    internal void RequestRefresh() => _thread.RequestRefresh();
+
+    private void InstallHooks()
+    {
         UninstallHooks();
         Array.Clear(_translationKeyboardState);
         _ = NativeMethods.GetKeyboardState(_translationKeyboardState);
+        for (var key = 0; key < _translationKeyboardState.Length; key++)
+            _translationKeyboardState[key] = (byte)((_translationKeyboardState[key] & 1) |
+                (NativeMethods.IsPressed(key) ? 0x80 : 0));
+        foreach (var token in _downTokens.Keys)
+            if (HotkeyHelper.ToVirtualKey(token) is not { } key || !NativeMethods.IsPressed(key))
+                _downTokens.TryRemove(token, out _);
         var module = NativeMethods.GetModuleHandle(null);
         _keyboardHook = NativeMethods.SetWindowsHookEx(NativeMethods.WhKeyboardLl, _keyboardProc, module, 0);
         if (_keyboardHook == IntPtr.Zero)
@@ -102,7 +112,7 @@ public sealed class GlobalInputHook : IDisposable
 
     private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0)
+        if (nCode >= 0 && !_disposed)
         {
             var hookStruct = Marshal.PtrToStructure<NativeMethods.Kbdllhookstruct>(lParam);
             var message = unchecked((int)wParam);
@@ -249,7 +259,7 @@ public sealed class GlobalInputHook : IDisposable
 
     private IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0)
+        if (nCode >= 0 && !_disposed)
         {
             var hookStruct = Marshal.PtrToStructure<NativeMethods.Msllhookstruct>(lParam);
             var message = unchecked((int)wParam);
@@ -387,8 +397,8 @@ public sealed class GlobalInputHook : IDisposable
             return;
         }
 
-        UninstallHooks();
         _disposed = true;
+        _thread.Dispose();
     }
 
     private void UninstallHooks()

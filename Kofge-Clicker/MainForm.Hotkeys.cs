@@ -221,7 +221,11 @@ public sealed partial class MainForm
         }
 
         TrackKeyboardLayoutSwitchGesture(e);
-        _ = TryBeginInvoke(() => HandleGlobalInput(e));
+        _ = TryBeginInvoke(() =>
+        {
+            if (!_resourcesDisposed && !IsDisposed && !Disposing)
+                HandleGlobalInput(e);
+        });
     }
 
     private void TrackKeyboardLayoutSwitchGesture(GlobalInputEventArgs e)
@@ -565,17 +569,19 @@ public sealed partial class MainForm
 
     private void ShowFromTray()
     {
-        var previousOpacity = Opacity > 0 ? Opacity : 1.0;
-        Opacity = 0;
+        var started = Stopwatch.GetTimestamp();
+        _inputHook.RequestRefresh();
         PrepareWindowForTaskbar();
         WindowState = FormWindowState.Normal;
         ResumeLayoutAfterMinimize();
+        EnsureWindowOnScreen();
         Show();
         PrepareWindowForTaskbar();
         EnsureWindowOnScreen();
-        RevealPaintedWindow(previousOpacity);
         BringWindowToFront();
+        RevealPaintedWindow();
         QueueFirstRunTour();
+        InputDiagnostics.Write($"TrayRestore elapsedMs={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}");
     }
 
     private void BringWindowToFront()
@@ -651,7 +657,8 @@ public sealed partial class MainForm
         }
 
         ResumeLayoutAfterMinimize();
-        ShowInTaskbar = false;
+        // Hide removes the taskbar entry. Toggling ShowInTaskbar also recreates
+        // every native child handle and discards the warm UI drawing caches.
         SetTrayWindowMode(true);
         if (!silent)
         {

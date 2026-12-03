@@ -21,6 +21,11 @@ internal static class Program
             [styleArgument is null ? null : styleArgument["--ui-style=".Length..]]);
         SelectedChecks.UnionWith(args.Where(argument => !argument.StartsWith("--ui-style=", StringComparison.Ordinal)));
         Application.EnableVisualStyles();
+        Check("idle-hook-thread-lifecycle", IdleRecoveryChecks.HookThreadLifecycle);
+        Check("idle-hook-failure-and-retry", IdleRecoveryChecks.HookFailureAndRetry);
+        Check("idle-native-hook-refresh-and-state", IdleRecoveryChecks.NativeHookRefreshAndState);
+        Check("idle-mouse-callback-compatibility", IdleRecoveryChecks.MouseCallbackCompatibility);
+        Check("idle-tray-restore-paints-children", IdleRecoveryChecks.TrayRestorePaintsChildren);
         Check("numpad-hotkey-roundtrip", VerifyNumpadHotkeys);
         Check("extended-hotkey-roundtrip", VerifyExtendedHotkeys);
         Check("background-mouse-modifiers", VerifyBackgroundModifiers);

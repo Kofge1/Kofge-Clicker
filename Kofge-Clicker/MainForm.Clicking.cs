@@ -854,7 +854,8 @@ public sealed partial class MainForm
 
     private bool ShouldSuppressPhysicalMouseInput(string token, bool isDown, bool ctrl, bool shift, bool alt)
     {
-        if (!isDown || _recordingTargetName is not null || !HotkeyHelper.IsMouseToken(token) || IsOwnWindowForeground())
+        if (_resourcesDisposed || !IsHandleCreated || !isDown || _recordingTargetName is not null ||
+            !HotkeyHelper.IsMouseToken(token) || IsOwnWindowForeground())
         {
             return false;
         }
@@ -874,12 +875,12 @@ public sealed partial class MainForm
 
     private bool IsOwnWindowForeground()
     {
-        if (!IsHandleCreated)
-        {
+        var foreground = NativeMethods.GetForegroundWindow();
+        if (foreground == IntPtr.Zero)
             return false;
-        }
-
-        return NativeMethods.GetForegroundWindow() == Handle;
+        _ = NativeMethods.GetWindowThreadProcessId(foreground, out var processId);
+        // Include our dialogs without touching a Control from the hook thread.
+        return processId == Environment.ProcessId;
     }
 
     private static bool ShouldSuppressConfiguredMouseChord(string storedHotkey, string token, bool ctrl, bool shift, bool alt)

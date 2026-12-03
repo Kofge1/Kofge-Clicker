@@ -9,6 +9,13 @@ dotnet run --project tests/Kofge-Clicker.BehaviorChecks/Kofge-Clicker.BehaviorCh
 The checks cover hotkey mapping, background mouse modifiers, minimum press
 duration, repeats, cancellation, macro compatibility and storage validation,
 journal edits, recording without mouse movement, and INI persistence.
+Idle-recovery checks verify a dedicated hook message loop while the UI is blocked,
+refresh/retry after a prolonged scheduling gap, stale key-state reconciliation,
+mouse injection/suppression compatibility, and deterministic hook-thread shutdown.
+Tray restore checks preserve form/child handles and warm caches, synchronously
+paint page contents, and exercise the power hotkey after repeated hide/show cycles
+with cross-thread UI access checks enabled. They do not simulate hours of physical
+memory pressure or prove desktop-compositor frame timing.
 Shared-start-delay checks exercise actual 2- and 5-second countdowns, immediate
 startup, 0-to-10-second limits, cancellation, compatible persistence and updated
 English/Russian tooltip migration. They do not start a real recording session.

@@ -52,8 +52,8 @@ public sealed partial class MainForm
 
     private static WhatsNewItem[] GetWhatsNewItems() =>
     [
-        new(L("WhatsNew.AppearanceTitle"), L("WhatsNew.AppearanceText")),
-        new(L("WhatsNew.PixelUiTitle"), L("WhatsNew.PixelUiText")),
-        new(L("WhatsNew.AppearanceCompatibilityTitle"), L("WhatsNew.AppearanceCompatibilityText"))
+        new(L("WhatsNew.TrayRestoreTitle"), L("WhatsNew.TrayRestoreText")),
+        new(L("WhatsNew.InputRecoveryTitle"), L("WhatsNew.InputRecoveryText")),
+        new(L("WhatsNew.IdleCompatibilityTitle"), L("WhatsNew.IdleCompatibilityText"))
     ];
 }
