@@ -36,8 +36,9 @@ internal static class PageSwitchChecks
                 label.Bounds = new Rectangle(10 + index % 3 * 210, 10 + index / 3 * 33, 200, 28);
                 label.BackColor = Color.Transparent;
                 label.Text = $"Page {pageIndex}, control {index}";
-                label.Paint += (_, _) => contentPaints[capturedIndex]++;
                 card.Controls.Add(label);
+                var probe = new PaintProbe(label, () => contentPaints[capturedIndex]++);
+                label.Disposed += (_, _) => probe.Dispose();
             }
             page.Controls.Add(card);
             host.AddPage(page);
@@ -136,12 +137,21 @@ internal static class PageSwitchChecks
 
     private sealed class PaintProbe : NativeWindow, IDisposable
     {
+        private readonly Action? _painted;
         internal int Count { get; private set; }
         internal int RedrawBlocks { get; private set; }
-        internal PaintProbe(Control control) => AssignHandle(control.Handle);
+        internal PaintProbe(Control control, Action? painted = null)
+        {
+            _painted = painted;
+            AssignHandle(control.Handle);
+        }
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == 0x000F) Count++;
+            if (m.Msg == 0x000F)
+            {
+                Count++;
+                _painted?.Invoke();
+            }
             if (m.Msg == 0x000B && m.WParam == IntPtr.Zero) RedrawBlocks++;
             base.WndProc(ref m);
         }

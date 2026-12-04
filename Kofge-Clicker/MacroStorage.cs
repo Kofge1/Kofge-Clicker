@@ -72,7 +72,10 @@ internal sealed class MacroStorage
         var temporary = destination + ".tmp";
         try
         {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(macro, JsonOptions));
+            using (var stream = File.Create(temporary))
+            {
+                JsonSerializer.Serialize(stream, macro, JsonOptions);
+            }
             if (new FileInfo(temporary).Length > MaximumFileSizeBytes)
             {
                 throw new InvalidDataException("Macro file is too large.");

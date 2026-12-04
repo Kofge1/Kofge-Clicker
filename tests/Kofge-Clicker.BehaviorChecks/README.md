@@ -1,5 +1,11 @@
 # Behavior Checks
 
+Release regression checks verify stable assembly/data/startup identity, reduced
+macro-save allocations with byte-identical JSON, failed-save cleanup, and the
+existing 24-hour recording boundary. Native window probes reject unnecessary
+topmost-style toggles when the restored window is already foreground.
+Paint and font checks support both runtime UI styles.
+
 Run on Windows with the .NET 8 SDK:
 
 ```powershell

@@ -52,8 +52,8 @@ public sealed partial class MainForm
 
     private static WhatsNewItem[] GetWhatsNewItems() =>
     [
-        new(L("WhatsNew.TrayRestoreTitle"), L("WhatsNew.TrayRestoreText")),
-        new(L("WhatsNew.InputRecoveryTitle"), L("WhatsNew.InputRecoveryText")),
-        new(L("WhatsNew.IdleCompatibilityTitle"), L("WhatsNew.IdleCompatibilityText"))
+        new(L("WhatsNew.MacroSaveMemoryTitle"), L("WhatsNew.MacroSaveMemoryText")),
+        new(L("WhatsNew.RecordingLimitTitle"), L("WhatsNew.RecordingLimitText")),
+        new(L("WhatsNew.TrayActivationTitle"), L("WhatsNew.TrayActivationText"))
     ];
 }

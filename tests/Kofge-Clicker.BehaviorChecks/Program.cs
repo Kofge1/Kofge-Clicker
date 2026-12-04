@@ -21,6 +21,10 @@ internal static class Program
             [styleArgument is null ? null : styleArgument["--ui-style=".Length..]]);
         SelectedChecks.UnionWith(args.Where(argument => !argument.StartsWith("--ui-style=", StringComparison.Ordinal)));
         Application.EnableVisualStyles();
+        Check("production-build-identity", ReleaseRegressionChecks.ProductionIdentity);
+        Check("large-macro-save-memory", ReleaseRegressionChecks.LargeMacroSaveMemory);
+        Check("recorder-duration-boundary", ReleaseRegressionChecks.RecorderDurationBoundary);
+        Check("macro-save-failure-cleanup", ReleaseRegressionChecks.SaveFailureCleanup);
         Check("idle-hook-thread-lifecycle", IdleRecoveryChecks.HookThreadLifecycle);
         Check("idle-hook-failure-and-retry", IdleRecoveryChecks.HookFailureAndRetry);
         Check("idle-native-hook-refresh-and-state", IdleRecoveryChecks.NativeHookRefreshAndState);

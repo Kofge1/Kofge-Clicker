@@ -571,54 +571,53 @@ public sealed partial class MainForm
     {
         var started = Stopwatch.GetTimestamp();
         _inputHook.RequestRefresh();
-        PrepareWindowForTaskbar();
-        WindowState = FormWindowState.Normal;
-        ResumeLayoutAfterMinimize();
-        EnsureWindowOnScreen();
-        Show();
-        PrepareWindowForTaskbar();
-        EnsureWindowOnScreen();
         BringWindowToFront();
+        var activated = Stopwatch.GetTimestamp();
         RevealPaintedWindow();
+        var painted = Stopwatch.GetTimestamp();
         QueueFirstRunTour();
-        InputDiagnostics.Write($"TrayRestore elapsedMs={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}");
+        InputDiagnostics.Write($"TrayRestore elapsedMs={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0} activateMs={Stopwatch.GetElapsedTime(started, activated).TotalMilliseconds:F0} paintMs={Stopwatch.GetElapsedTime(activated, painted).TotalMilliseconds:F0}");
     }
 
     private void BringWindowToFront()
     {
         PrepareWindowForTaskbar();
-        if (WindowState == FormWindowState.Minimized)
-        {
-            WindowState = FormWindowState.Normal;
-        }
-
+        WindowState = FormWindowState.Normal;
         ResumeLayoutAfterMinimize();
+        EnsureWindowOnScreen();
         if (!Visible)
         {
             Show();
         }
 
-        EnsureWindowOnScreen();
-        PrepareWindowForTaskbar();
         NativeMethods.ShowWindow(Handle, NativeMethods.SwRestore);
         NativeMethods.ShowWindow(Handle, NativeMethods.SwShow);
-        NativeMethods.SetWindowPos(
-            Handle,
-            NativeMethods.HwndTopmost,
-            0,
-            0,
-            0,
-            0,
-            NativeMethods.SwpNomove | NativeMethods.SwpNosize | NativeMethods.SwpNoactivate);
-        NativeMethods.SetWindowPos(
-            Handle,
-            NativeMethods.HwndNotopmost,
-            0,
-            0,
-            0,
-            0,
-            NativeMethods.SwpNomove | NativeMethods.SwpNosize);
-        NativeMethods.SetForegroundWindow(Handle);
+        EnsureWindowOnScreen();
+        if (NativeMethods.GetForegroundWindow() != Handle)
+        {
+            var activated = NativeMethods.SetForegroundWindow(Handle);
+            if (!activated || NativeMethods.GetForegroundWindow() != Handle)
+            {
+                // Keep the existing fallback for windows that refuse normal activation.
+                NativeMethods.SetWindowPos(
+                    Handle,
+                    NativeMethods.HwndTopmost,
+                    0,
+                    0,
+                    0,
+                    0,
+                    NativeMethods.SwpNomove | NativeMethods.SwpNosize | NativeMethods.SwpNoactivate);
+                NativeMethods.SetWindowPos(
+                    Handle,
+                    NativeMethods.HwndNotopmost,
+                    0,
+                    0,
+                    0,
+                    0,
+                    NativeMethods.SwpNomove | NativeMethods.SwpNosize);
+                NativeMethods.SetForegroundWindow(Handle);
+            }
+        }
         BringToFront();
         Activate();
     }

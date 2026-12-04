@@ -261,7 +261,8 @@ internal sealed class MacroRecorder
     private long GetElapsedMicroseconds()
     {
         var ticks = Stopwatch.GetTimestamp() - _startedAt;
-        return (long)(ticks * (1_000_000d / Stopwatch.Frequency));
+        return Math.Min(MacroDefinition.MaximumDurationMicroseconds,
+            (long)(ticks * (1_000_000d / Stopwatch.Frequency)));
     }
 
     private long GetRecordedDuration()

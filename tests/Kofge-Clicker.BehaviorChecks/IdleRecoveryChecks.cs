@@ -212,6 +212,7 @@ internal static class IdleRecoveryChecks
             var settings = (AppSettings)Field(main, "_settings");
             settings.TogglePowerHotkey = "F24";
             var painted = 0;
+            using var nativeRestore = new RestoreProbe(main);
             var opacityChanges = 0;
             main.StyleChanged += (_, _) => opacityChanges++;
             foreach (var page in host.Pages) page.Paint += (_, _) => painted++;
@@ -224,9 +225,14 @@ internal static class IdleRecoveryChecks
                 Assert(!main.Visible, "A tray-hidden window is still visible.");
                 painted = 0;
                 var styleChangesBefore = opacityChanges;
+                nativeRestore.Reset();
+                var restoreStarted = Stopwatch.GetTimestamp();
                 Call(main, "ShowFromTray");
+                Console.WriteLine($"INFO tray-restore page={index} elapsedMs={Stopwatch.GetElapsedTime(restoreStarted).TotalMilliseconds:F1} topmostChanges={nativeRestore.TopmostChanges} nativePaints={nativeRestore.Paints}");
                 Assert(main.Visible && main.WindowState == FormWindowState.Normal && main.Opacity == 1,
                     "Restoring from tray leaves an invisible/minimized window.");
+                Assert((GetWindowLongPtr(main.Handle, -20).ToInt64() & 8) == 0,
+                    "Tray restore left the application permanently topmost.");
                 Assert(painted > 0, "Tray restore did not synchronously paint the page.");
                 Assert(opacityChanges == styleChangesBefore, "Tray restore needlessly changed layered window styles.");
                 Assert(main.Handle == handle, "Tray restore recreated all native window handles.");
@@ -250,6 +256,11 @@ internal static class IdleRecoveryChecks
             Call(main, "ShowFromTray");
             Assert(main.Visible && main.WindowState == FormWindowState.Normal && main.Handle == handle,
                 "Restoring after taskbar minimization recreated or lost the main window.");
+            Assert(GetForegroundWindow() == main.Handle, "Restored window is not in the foreground.");
+            nativeRestore.Reset();
+            Call(main, "BringWindowToFront");
+            Assert(nativeRestore.TopmostChanges == 0,
+                "Activating an already foreground window still toggles topmost styles.");
             // Suppression must not access Control.Handle from the new input thread.
             Exception? crossThreadError = null;
             var worker = new Thread(() =>
@@ -293,6 +304,34 @@ internal static class IdleRecoveryChecks
     {
         if (!condition) throw new InvalidOperationException(message);
     }
+
+    private sealed class RestoreProbe : NativeWindow, IDisposable
+    {
+        private bool _topmost;
+        internal int TopmostChanges { get; private set; }
+        internal int Paints { get; private set; }
+        internal RestoreProbe(Control owner)
+        {
+            AssignHandle(owner.Handle);
+            _topmost = (GetWindowLongPtr(Handle, -20).ToInt64() & 8) != 0;
+        }
+        internal void Reset() => (TopmostChanges, Paints) = (0, 0);
+        protected override void WndProc(ref Message message)
+        {
+            if (message.Msg == 0x000F) Paints++;
+            if (message.Msg == 0x0047)
+            {
+                var topmost = (GetWindowLongPtr(Handle, -20).ToInt64() & 8) != 0;
+                if (topmost != _topmost) TopmostChanges++;
+                _topmost = topmost;
+            }
+            base.WndProc(ref message);
+        }
+        public void Dispose() => ReleaseHandle();
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern nint GetWindowLongPtr(IntPtr window, int index);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();

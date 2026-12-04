@@ -55,7 +55,8 @@ internal static class PixelUiChecks
                     Assert(expected == actual, $"Pixel text is clipped: {item.Text}.");
                 }
         }
-        Assert(UiTheme.BodyFont.FontFamily.Name != "Monocraft", "The preview changed the normal application font.");
+        Assert((UiTheme.BodyFont.FontFamily.Name == "Monocraft") == PixelAllSurfaceChecks.Enabled,
+            "The application font does not match the selected UI style.");
     }
 
     internal static void RenderingAndInteractionIsolation()

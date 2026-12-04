@@ -955,7 +955,8 @@ public sealed partial class MainForm
                 FormatHotkeyDisplay(GetEffectiveMacroStopHotkey(_settings.MacroStopHotkey)));
             RefreshMacroControls();
 
-            if (snapshot.EventCount >= MacroRecorder.MaximumEventCount)
+            if (snapshot.EventCount >= MacroRecorder.MaximumEventCount ||
+                snapshot.ElapsedMicroseconds >= MacroDefinition.MaximumDurationMicroseconds)
             {
                 StopMacroRecording(showWindow: true);
             }

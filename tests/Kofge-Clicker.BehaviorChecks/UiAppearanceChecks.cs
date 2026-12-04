@@ -105,20 +105,20 @@ internal static class UiAppearanceChecks
                     "The restart hint does not fit its panel.");
             Snapshot(main, language + "-appearance-options");
             var items = (Array)typeof(MainForm).GetMethod("GetWhatsNewItems", Members)!.Invoke(null, null)!;
-            Assert(items.Length == 3, "v1.1.1 release information is incomplete.");
+            Assert(items.Length == 3, "v1.1.2 release information is incomplete.");
             Assert(items.Cast<object>().Select(item => (string)item.GetType().GetProperty("Title")!.GetValue(item)!)
-                .SequenceEqual(new[] { "WhatsNew.TrayRestoreTitle", "WhatsNew.InputRecoveryTitle", "WhatsNew.IdleCompatibilityTitle" }
+                .SequenceEqual(new[] { "WhatsNew.MacroSaveMemoryTitle", "WhatsNew.RecordingLimitTitle", "WhatsNew.TrayActivationTitle" }
                     .Select(key => (string)App.GetType("KofgeClicker.LocalizationService", true)!
                         .GetMethod("Get", Members)!.Invoke(null, [key, Array.Empty<object>()])!)),
                 "The startup changelog still describes an older release.");
-            using var dialog = (Form)Activator.CreateInstance(App.GetType("KofgeClicker.WhatsNewDialog", true)!, Members, null, ["v1.1.1", items], null)!;
+            using var dialog = (Form)Activator.CreateInstance(App.GetType("KofgeClicker.WhatsNewDialog", true)!, Members, null, ["v1.1.2", items], null)!;
             foreach (var label in Children(dialog).OfType<Label>().Where(label => label.Height == 46))
                 Assert(UiTheme.MeasureText(label.Text, label.Font, new Size(label.Width, int.MaxValue), TextFormatFlags.WordBreak).Height <= label.Height,
-                    "The v1.1.1 update description is clipped.");
+                    "The v1.1.2 update description is clipped.");
             Snapshot(dialog, language + "-appearance-whats-new");
         }
-        Assert(App.GetName().Version == new Version(1, 1, 1, 0), "Assembly version was not updated to 1.1.1.");
-        Assert((string)App.GetType("KofgeClicker.AppVersion", true)!.GetField("Display", Members)!.GetRawConstantValue()! == "v1.1.1",
+        Assert(App.GetName().Version == new Version(1, 1, 2, 0), "Assembly version was not updated to 1.1.2.");
+        Assert((string)App.GetType("KofgeClicker.AppVersion", true)!.GetField("Display", Members)!.GetRawConstantValue()! == "v1.1.2",
             "The displayed version does not match the assembly version.");
     }
 
@@ -160,7 +160,7 @@ internal static class UiAppearanceChecks
         var popup = Field(Field(main, "_hoverTooltips"), "_popup");
         Assert(((Form)popup).BackColor == UiTheme.CardOuter, "The hover popup retained its old background.");
         var items = (Array)typeof(MainForm).GetMethod("GetWhatsNewItems", Members)!.Invoke(null, null)!;
-        using var dialog = (Form)Activator.CreateInstance(App.GetType("KofgeClicker.WhatsNewDialog", true)!, Members, null, ["v1.1.1", items], null)!;
+        using var dialog = (Form)Activator.CreateInstance(App.GetType("KofgeClicker.WhatsNewDialog", true)!, Members, null, ["v1.1.2", items], null)!;
         Snapshot(dialog, "shared-palette-whats-new");
     }
 
