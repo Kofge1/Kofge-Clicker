@@ -36,6 +36,7 @@ internal static class MacroJournalEditor
 {
     internal const int MaximumSleepMilliseconds = 600_000;
     internal const long MaximumDurationMicroseconds = MacroDefinition.MaximumDurationMicroseconds;
+    internal const int MaximumSleepSeconds = (int)(MaximumDurationMicroseconds / 1_000_000);
 
     internal static long[] CreateOffsets(MacroDefinition macro)
     {
@@ -70,7 +71,7 @@ internal static class MacroJournalEditor
     internal static bool SetSleepBeforeMany(
         long[] offsets, IReadOnlyList<int> indices, long sleepMicroseconds)
     {
-        if (sleepMicroseconds < 0 || sleepMicroseconds > MaximumSleepMilliseconds * 1_000L)
+        if (sleepMicroseconds < 0 || sleepMicroseconds > MaximumDurationMicroseconds)
         {
             throw new ArgumentOutOfRangeException(nameof(sleepMicroseconds));
         }

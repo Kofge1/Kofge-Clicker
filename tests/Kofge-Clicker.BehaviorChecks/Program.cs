@@ -57,6 +57,10 @@ internal static class Program
         Check("journal-ui-edit-isolation-and-history", AuditChecks.JournalEditIsolation);
         Check("update-version-and-hotkey-safety", AuditChecks.VersionAndHotkeySafety);
         Check("journal-batch-edit-and-restore", VerifyJournalEdits);
+        Check("journal-pause-units-and-precision", JournalPauseChecks.UnitsAndPrecision);
+        Check("journal-long-pause-history-and-storage", JournalPauseChecks.LongPauseHistoryAndStorage);
+        Check("journal-pause-limits-and-cancellation", JournalPauseChecks.LimitsAndCancellation);
+        Check("journal-pause-localization-and-layout", JournalPauseChecks.LocalizationAndLayout);
         Check("macro-storage-validation", VerifyStorage);
         Check("record-without-mouse-movement", VerifyRecording);
         Check("settings-section-roundtrip", VerifyIniSettings);

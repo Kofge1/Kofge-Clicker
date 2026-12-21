@@ -2,5 +2,5 @@ namespace KofgeClicker;
 
 internal static class AppVersion
 {
-    internal const string Display = "v1.1.2";
+    internal const string Display = "v1.1.3";
 }

@@ -103,6 +103,7 @@ internal sealed class MacroJournalDialog : PixelThemedForm
     private readonly SolidBrush _selectedRowBackgroundBrush = new(UiTheme.AccentSecondary);
     private readonly Pen _rowDividerPen = new(UiTheme.BorderSoft);
     private readonly TextBox _sleepInput;
+    private readonly PillDropdown _sleepUnitDropdown;
     private readonly TextBox _xInput;
     private readonly TextBox _yInput;
     private readonly AccentButton _applyButton;
@@ -127,6 +128,8 @@ internal sealed class MacroJournalDialog : PixelThemedForm
     private bool _selectionUpdateQueued;
     private bool _suppressSelectionEvents;
     private bool _settingSleepText;
+    private bool _changingSleepUnit;
+    private int _sleepUnitIndex;
     private bool _settingCoordinateText;
     private bool _sleepEdited;
     private bool _xEdited;
@@ -259,12 +262,12 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         };
         _timeline.Columns.Add(LocalizationService.Get("Macros.SleepColumnNumber"), 50);
         _timeline.Columns.Add(LocalizationService.Get("Macros.SleepColumnTime"), 100);
-        _timeline.Columns.Add(LocalizationService.Get("Macros.SleepColumnDelay"), 100);
+        _timeline.Columns.Add(LocalizationService.Get("Macros.SleepColumnDelay"), 180);
         _timeline.Columns.Add("X", 65);
         _timeline.Columns.Add("Y", 65);
         _timeline.Columns.Add(
             LocalizationService.Get("Macros.SleepColumnAction"),
-            timelineViewport.Width - nativeScrollbarMaskWidth - 380);
+            timelineViewport.Width - nativeScrollbarMaskWidth - 460);
         _timeline.RetrieveVirtualItem += RetrieveEvent;
         _timeline.DrawColumnHeader += DrawColumnHeader;
         _timeline.DrawItem += (_, _) => { };
@@ -325,12 +328,12 @@ internal sealed class MacroJournalDialog : PixelThemedForm
 
         var editLabel = CreateLabel(
             LocalizationService.Get("Macros.JournalSleepLabel"),
-            17, 12, 86, 28, UiTheme.TextPrimary, 12f);
+            17, 12, 54, 28, UiTheme.TextPrimary, 12f);
         var inputFrame = new RoundedPanel
         {
-            Left = 108,
+            Left = 77,
             Top = 10,
-            Width = 100,
+            Width = 92,
             Height = 38,
             Radius = 10,
             FillColor = UiTheme.CardOuter,
@@ -343,7 +346,7 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         {
             Left = 8,
             Top = 8,
-            Width = 84,
+            Width = 76,
             Height = 23,
             BorderStyle = BorderStyle.None,
             TextAlign = HorizontalAlignment.Center,
@@ -364,9 +367,28 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         };
         inputFrame.Controls.Add(_sleepInput);
 
+        _sleepUnitDropdown = new PillDropdown
+        {
+            Left = 179,
+            Top = 10,
+            Width = 72,
+            Height = 38,
+            Font = UiTheme.CreateFont("Segoe UI", 11.5f),
+            FillColor = UiTheme.CardOuter,
+            BackColor = UiTheme.Surface,
+            BorderColor = UiTheme.BorderSoft,
+            Radius = 10
+        };
+        _sleepUnitDropdown.SetItems([
+            LocalizationService.Get("Macros.SleepMilliseconds"),
+            LocalizationService.Get("Macros.SleepSeconds")
+        ]);
+        _sleepUnitDropdown.SelectedIndex = 0;
+        _sleepUnitDropdown.SelectedIndexChanged += SleepUnitChanged;
+
         _applyButton = CreateButton(
-            LocalizationService.Get("Macros.SleepApply"),
-            218, 10, 160, primary: false, (_, _) => ApplyCurrentSleep());
+            LocalizationService.Get("Buttons.Apply"),
+            261, 10, 117, primary: false, (_, _) => ApplyCurrentSleep());
 
         var coordinateLabel = CreateLabel(
             LocalizationService.Get("Macros.JournalCoordinates"),
@@ -388,6 +410,7 @@ internal sealed class MacroJournalDialog : PixelThemedForm
 
         editFrame.Controls.Add(editLabel);
         editFrame.Controls.Add(inputFrame);
+        editFrame.Controls.Add(_sleepUnitDropdown);
         editFrame.Controls.Add(_applyButton);
         editFrame.Controls.Add(coordinateLabel);
         editFrame.Controls.Add(xFrame);
@@ -426,6 +449,7 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         _hoverTooltips.SetTooltip(_undoButton, LocalizationService.Get("Tooltips.JournalUndo"));
         _hoverTooltips.SetTooltip(_redoButton, LocalizationService.Get("Tooltips.JournalRedo"));
         _hoverTooltips.SetTooltip(_sleepInput, LocalizationService.Get("Tooltips.JournalSleep"));
+        _hoverTooltips.SetTooltip(_sleepUnitDropdown, LocalizationService.Get("Tooltips.JournalSleep"));
         _hoverTooltips.SetTooltip(_applyButton, LocalizationService.Get("Tooltips.JournalApplySleep"));
         _hoverTooltips.SetTooltip(_xInput, LocalizationService.Get("Tooltips.JournalX"));
         _hoverTooltips.SetTooltip(_yInput, LocalizationService.Get("Tooltips.JournalY"));
@@ -532,7 +556,7 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         var index = _visibleIndices[e.ItemIndex];
         var item = new ListViewItem((index + 1).ToString(CultureInfo.CurrentCulture));
         item.SubItems.Add(FormatTime(_offsets[index]));
-        item.SubItems.Add(FormatSleep(MacroJournalEditor.GetSleepBefore(_offsets, index)));
+        item.SubItems.Add(FormatSleepForList(MacroJournalEditor.GetSleepBefore(_offsets, index)));
         var macroEvent = _events[index];
         item.SubItems.Add(SupportsCoordinates(macroEvent)
             ? macroEvent.X.ToString(CultureInfo.CurrentCulture)
@@ -557,9 +581,69 @@ internal sealed class MacroJournalDialog : PixelThemedForm
             : duration.ToString(@"m\:ss\.fff", CultureInfo.CurrentCulture);
     }
 
-    private static string FormatSleep(long microseconds)
+    private static string FormatSleep(long microseconds, bool seconds)
     {
-        return (microseconds / 1_000m).ToString("0.###", CultureInfo.CurrentCulture);
+        return (microseconds / (seconds ? 1_000_000m : 1_000m))
+            .ToString(seconds ? "0.######" : "0.###", CultureInfo.CurrentCulture);
+    }
+
+    private static string FormatSleepForList(long microseconds)
+    {
+        var seconds = microseconds >= 1_000_000;
+        return $"{FormatSleep(microseconds, seconds)} {LocalizationService.Get(seconds ? "Macros.SleepSeconds" : "Macros.SleepMilliseconds")}";
+    }
+
+    private static bool TryParseSleepValue(string text, out decimal value)
+    {
+        const NumberStyles style = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;
+        return decimal.TryParse(text.Trim(), style, CultureInfo.CurrentCulture, out value) ||
+            decimal.TryParse(text.Trim(), style, CultureInfo.InvariantCulture, out value);
+    }
+
+    private void SetSleepUnit(int index)
+    {
+        _changingSleepUnit = true;
+        try
+        {
+            _sleepUnitIndex = index;
+            _sleepUnitDropdown.SelectedIndex = index;
+        }
+        finally
+        {
+            _changingSleepUnit = false;
+        }
+    }
+
+    private void SleepUnitChanged(object? sender, EventArgs e)
+    {
+        if (_changingSleepUnit) return;
+        var nextUnit = _sleepUnitDropdown.SelectedIndex;
+        if (!string.IsNullOrWhiteSpace(_sleepInput.Text))
+        {
+            var factor = _sleepUnitIndex == 1 ? 1_000_000m : 1_000m;
+            if (!TryParseSleepValue(_sleepInput.Text, out var value) || value < 0 ||
+                value > MacroJournalEditor.MaximumDurationMicroseconds / factor)
+            {
+                SetSleepUnit(_sleepUnitIndex);
+                ShowSleepInputError();
+                return;
+            }
+            var edited = _sleepEdited;
+            var microseconds = (long)Math.Round(value * factor, 0, MidpointRounding.AwayFromZero);
+            SetSleepInput(FormatSleep(microseconds, nextUnit == 1));
+            _sleepEdited = edited;
+        }
+        _sleepUnitIndex = nextUnit;
+        UpdateButtons();
+    }
+
+    private void ShowSleepInputError()
+    {
+        var seconds = _sleepUnitIndex == 1;
+        ShowError(LocalizationService.Get("Macros.SleepInvalid",
+            seconds ? MacroJournalEditor.MaximumSleepSeconds : MacroJournalEditor.MaximumSleepMilliseconds,
+            LocalizationService.Get(seconds ? "Macros.SleepSeconds" : "Macros.SleepMilliseconds")));
+        _sleepInput.Focus();
     }
 
     private void DrawColumnHeader(object? sender, DrawListViewColumnHeaderEventArgs e)
@@ -721,8 +805,9 @@ internal sealed class MacroJournalDialog : PixelThemedForm
             : MacroJournalEditor.GetSleepBefore(_offsets, _selectedIndices[0]);
         var mixedSleep = _selectedIndices.Any(index =>
             MacroJournalEditor.GetSleepBefore(_offsets, index) != firstSleep);
+        SetSleepUnit(!mixedSleep && firstSleep >= 1_000_000 ? 1 : 0);
         SetSleepInput(
-            _selectedIndices.Length == 0 || mixedSleep ? string.Empty : FormatSleep(firstSleep),
+            _selectedIndices.Length == 0 || mixedSleep ? string.Empty : FormatSleep(firstSleep, _sleepUnitIndex == 1),
             mixedSleep ? LocalizationService.Get("Macros.SleepMixedValues") : string.Empty);
 
         SynchronizeCoordinateInputsFromSelection();
@@ -768,21 +853,15 @@ internal sealed class MacroJournalDialog : PixelThemedForm
             return true;
         }
 
-        var text = _sleepInput.Text.Trim();
-        const NumberStyles sleepNumberStyle = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;
-        if ((!decimal.TryParse(text, sleepNumberStyle, CultureInfo.CurrentCulture, out var milliseconds) &&
-             !decimal.TryParse(text, sleepNumberStyle, CultureInfo.InvariantCulture, out milliseconds)) ||
-            milliseconds < 0 || milliseconds > MacroJournalEditor.MaximumSleepMilliseconds)
+        var seconds = _sleepUnitIndex == 1;
+        if (!TryGetSleepInput(out var microseconds))
         {
-            ShowError(LocalizationService.Get(
-                "Macros.SleepInvalid", MacroJournalEditor.MaximumSleepMilliseconds));
-            _sleepInput.Focus();
+            ShowSleepInputError();
             return false;
         }
 
         try
         {
-            var microseconds = (long)Math.Round(milliseconds * 1_000m, 0, MidpointRounding.AwayFromZero);
             var changes = _selectedIndices
                 .Select(index => new MacroSleepChange(
                     _events[index],
@@ -805,8 +884,21 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         }
 
         SetSleepInput(FormatSleep(
-            MacroJournalEditor.GetSleepBefore(_offsets, _selectedIndices[0])));
+            MacroJournalEditor.GetSleepBefore(_offsets, _selectedIndices[0]), seconds));
         UpdateJournalStatus();
+        return true;
+    }
+
+    private bool TryGetSleepInput(out long microseconds)
+    {
+        microseconds = 0;
+        var seconds = _sleepUnitIndex == 1;
+        var maximum = seconds ? MacroJournalEditor.MaximumSleepSeconds : MacroJournalEditor.MaximumSleepMilliseconds;
+        if (!TryParseSleepValue(_sleepInput.Text, out var value) || value < 0 || value > maximum)
+        {
+            return false;
+        }
+        microseconds = (long)Math.Round(value * (seconds ? 1_000_000m : 1_000m), 0, MidpointRounding.AwayFromZero);
         return true;
     }
 
@@ -1341,6 +1433,7 @@ internal sealed class MacroJournalDialog : PixelThemedForm
         _timeline.Enabled = enabled;
         _filterDropdown.Enabled = enabled;
         _sleepInput.Enabled = enabled;
+        _sleepUnitDropdown.Enabled = enabled;
         var hasCoordinates = GetSelectedCoordinateIndices().Length > 0;
         _xInput.Enabled = enabled && hasCoordinates;
         _yInput.Enabled = enabled && hasCoordinates;
