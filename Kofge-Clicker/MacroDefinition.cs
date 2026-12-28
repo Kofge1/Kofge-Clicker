@@ -32,7 +32,7 @@ internal sealed class MacroDefinition
     internal const int MaximumEventCount = 250_000;
     internal const long MaximumDurationMicroseconds = 24L * 60 * 60 * 1_000_000;
     internal const int MaximumRepeatCount = 999;
-    internal const int MaximumRepeatDelayMilliseconds = 600_000;
+    internal const int MaximumRepeatDelayMilliseconds = (int)(MaximumDurationMicroseconds / 1_000);
     internal const int MaximumPlaybackStartDelaySeconds = 10;
 
     public int FormatVersion { get; set; } = 1;

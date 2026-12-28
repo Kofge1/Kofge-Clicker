@@ -84,7 +84,7 @@ public sealed partial class MainForm : PixelThemedForm
     private Label _lblMacroRepeat = null!;
     private Label _lblMacroLoop = null!;
     private Label _lblMacroRepeatDelay = null!;
-    private Label _lblMacroMilliseconds = null!;
+    private PillDropdown _cmbMacroRepeatDelayUnit = null!;
     private Label _lblMacroStartDelay = null!;
     private Label _lblMacroSeconds = null!;
     private PillValueEditor _txtMacroRepeatCount = null!;

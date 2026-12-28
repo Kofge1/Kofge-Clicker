@@ -39,6 +39,10 @@ internal static class Program
         Check("macro-start-delay-persistence-and-guidance", VerifyStartDelayPersistenceAndGuidance);
         Check("macro-pending-numeric-input", VerifyMacroPendingNumericInput);
         Check("macro-value-editor-confirm-and-cancel", VerifyMacroValueEditorLifecycle);
+        Check("macro-repeat-pause-input-and-precision", RepeatPauseChecks.InputAndPrecision);
+        Check("macro-repeat-pause-units-and-persistence", RepeatPauseChecks.UnitsAndPersistence);
+        Check("macro-repeat-pause-layout-and-busy-state", RepeatPauseChecks.LayoutAndBusyState);
+        Check("macro-repeat-pause-playback-and-cancellation", RepeatPauseChecks.PlaybackAndCancellation);
         Check("background-final-press-duration", VerifyFinalPressDuration);
         Check("background-repeat-delivery", VerifyRepeats);
         Check("background-cancellation-releases-button", VerifyCancellation);

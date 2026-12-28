@@ -239,6 +239,12 @@ internal static class LocalizationService
         ["WhatsNew.AppearanceTitle"] = "Two interface styles",
         ["WhatsNew.MacroSaveMemoryTitle"] = "Lighter macro saving",
         ["WhatsNew.JournalPauseUnitsTitle"] = "Milliseconds and seconds",
+        ["WhatsNew.RepeatPauseUnitsTitle"] = "Repeat pause units",
+        ["WhatsNew.RepeatPauseUnitsText"] = "Choose ms or s for the pause between macro repeats on the Macros tab.",
+        ["WhatsNew.RepeatPauseLimitTitle"] = "Longer repeat pauses",
+        ["WhatsNew.RepeatPauseLimitText"] = "The pause between repeats can now be up to 24 hours. Saved macros keep the existing format.",
+        ["WhatsNew.RepeatPausePrecisionTitle"] = "Accurate conversion",
+        ["WhatsNew.RepeatPausePrecisionText"] = "Switching units preserves the duration: 1500 ms = 1.5 s. The value is retained after restart.",
         ["WhatsNew.JournalPauseUnitsText"] = "Choose milliseconds or seconds in the action journal. Pauses can now exceed 10 minutes.",
         ["WhatsNew.JournalPauseConversionTitle"] = "Automatic conversion",
         ["WhatsNew.JournalPauseConversionText"] = "Pauses from 1000 ms are displayed in seconds without rounding: 1500 ms becomes 1.5 s.",
@@ -325,7 +331,7 @@ internal static class LocalizationService
         ["Tooltips.MacroDelete"] = "Permanently deletes the selected recording after confirmation.",
         ["Tooltips.MacroRepeats"] = "Sets how many times the selected recording will be played, from 1 to 999.",
         ["Tooltips.MacroLoop"] = "Repeats the selected recording continuously until you use the configured stop hotkey.",
-        ["Tooltips.MacroRepeatDelay"] = "Sets the pause between repeats from 0 to 600000 milliseconds.",
+        ["Tooltips.MacroRepeatDelay"] = "Pause between macro repeats. Choose milliseconds or seconds; switching units preserves the duration. Maximum: 24 hours (86400000 ms or 86400 s).",
         ["Tooltips.MacroStartDelay"] = "Waits 0 to 10 seconds before recording or the first playback. The same delay applies to both. Zero starts immediately.",
         ["Tooltips.JournalFilter"] = "Show only the selected type of action. Filtering does not delete events.",
         ["Tooltips.JournalTimeline"] = "All recorded actions in time order. Use Ctrl/Shift to select multiple rows, Ctrl+A to select all, or Ctrl+C/Ctrl+V to copy and paste rows.",
@@ -803,6 +809,12 @@ internal static class LocalizationService
         ["WhatsNew.AppearanceTitle"] = "Два стиля интерфейса",
         ["WhatsNew.MacroSaveMemoryTitle"] = "Меньше памяти при сохранении",
         ["WhatsNew.JournalPauseUnitsTitle"] = "Миллисекунды и секунды",
+        ["WhatsNew.RepeatPauseUnitsTitle"] = "Единицы паузы между повторами",
+        ["WhatsNew.RepeatPauseUnitsText"] = "Во вкладке «Макросы» можно выбрать мс или сек для паузы между повторами.",
+        ["WhatsNew.RepeatPauseLimitTitle"] = "Длинные паузы между повторами",
+        ["WhatsNew.RepeatPauseLimitText"] = "Пауза между повторами увеличена до 24 часов. Формат сохранённых макросов не изменился.",
+        ["WhatsNew.RepeatPausePrecisionTitle"] = "Точная конвертация",
+        ["WhatsNew.RepeatPausePrecisionText"] = "Единицы меняются без потери точности: 1500 мс = 1,5 сек. Значение сохраняется после перезапуска.",
         ["WhatsNew.JournalPauseUnitsText"] = "В журнале действий можно выбрать миллисекунды или секунды и задать паузу дольше 10 минут.",
         ["WhatsNew.JournalPauseConversionTitle"] = "Автоконвертация",
         ["WhatsNew.JournalPauseConversionText"] = "Паузы от 1000 мс отображаются в секундах без округления: 1500 мс = 1,5 сек.",
@@ -889,7 +901,7 @@ internal static class LocalizationService
         ["Tooltips.MacroDelete"] = "Безвозвратно удаляет выбранную запись после подтверждения.",
         ["Tooltips.MacroRepeats"] = "Задаёт количество запусков выбранной записи от 1 до 999.",
         ["Tooltips.MacroLoop"] = "Повторяет выбранную запись до использования назначенной клавиши остановки.",
-        ["Tooltips.MacroRepeatDelay"] = "Задаёт паузу между повторами от 0 до 600000 миллисекунд.",
+        ["Tooltips.MacroRepeatDelay"] = "Пауза между повторами макроса. Выберите миллисекунды или секунды; переключение единиц сохраняет длительность. Максимум: 24 часа (86400000 мс или 86400 сек).",
         ["Tooltips.MacroStartDelay"] = "Общая задержка от 0 до 10 секунд перед записью и первым воспроизведением. При нуле запуск сразу.",
         ["Tooltips.JournalFilter"] = "Показывает только выбранный тип действий. Фильтр ничего не удаляет.",
         ["Tooltips.JournalTimeline"] = "Все действия по времени. Ctrl/Shift выделяет несколько строк, Ctrl+A — все, Ctrl+C/Ctrl+V — копирование и вставка.",
@@ -1139,6 +1151,7 @@ internal static class LocalizationService
     private static readonly IReadOnlyDictionary<string, string> LegacyEnglishLabels =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["Tooltips.MacroRepeatDelay"] = "Sets the pause between repeats from 0 to 600000 milliseconds.",
             ["Macros.SleepColumnDelay"] = "Sleep, ms",
             ["Macros.JournalSleepLabel"] = "Sleep, ms",
             ["Macros.SleepInvalid"] = "Enter a value from 0 to {0} ms.",
@@ -1181,6 +1194,7 @@ internal static class LocalizationService
     private static readonly IReadOnlyDictionary<string, string> LegacyRussianLabels =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["Tooltips.MacroRepeatDelay"] = "Задаёт паузу между повторами от 0 до 600000 миллисекунд.",
             ["Macros.SleepColumnDelay"] = "Sleep, мс",
             ["Macros.JournalSleepLabel"] = "Пауза, мс",
             ["Macros.SleepInvalid"] = "Введите значение от 0 до {0} мс.",

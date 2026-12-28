@@ -52,8 +52,8 @@ public sealed partial class MainForm
 
     private static WhatsNewItem[] GetWhatsNewItems() =>
     [
-        new(L("WhatsNew.JournalPauseUnitsTitle"), L("WhatsNew.JournalPauseUnitsText")),
-        new(L("WhatsNew.JournalPauseConversionTitle"), L("WhatsNew.JournalPauseConversionText")),
-        new(L("WhatsNew.JournalPauseCompatibilityTitle"), L("WhatsNew.JournalPauseCompatibilityText"))
+        new(L("WhatsNew.RepeatPauseUnitsTitle"), L("WhatsNew.RepeatPauseUnitsText")),
+        new(L("WhatsNew.RepeatPauseLimitTitle"), L("WhatsNew.RepeatPauseLimitText")),
+        new(L("WhatsNew.RepeatPausePrecisionTitle"), L("WhatsNew.RepeatPausePrecisionText"))
     ];
 }

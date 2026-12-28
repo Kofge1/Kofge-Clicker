@@ -56,7 +56,7 @@ public sealed partial class MainForm
             "Tooltips.MacroRepeatDelay",
             _lblMacroRepeatDelay,
             _txtMacroRepeatDelay,
-            _lblMacroMilliseconds);
+            _cmbMacroRepeatDelayUnit);
         RegisterTooltip(
             "Tooltips.MacroStartDelay",
             _lblMacroStartDelay,

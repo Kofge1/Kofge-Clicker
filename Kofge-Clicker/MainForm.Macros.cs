@@ -1,8 +1,12 @@
+using System.Globalization;
+
 namespace KofgeClicker;
 
 public sealed partial class MainForm
 {
     private bool _closeRequestedDuringMacroSave;
+    private int _macroRepeatDelayUnitIndex;
+    private string? _macroRepeatDelayUnitMacroId;
 
     private void BuildMacroTab()
     {
@@ -192,10 +196,24 @@ public sealed partial class MainForm
         ConfigureOnOffToggle(_chkMacroRepeatForever);
 
         _lblMacroRepeatDelay = CreateMacroSettingLabel(L("Macros.RepeatDelay"), 20, 109, 68);
-        _txtMacroRepeatDelay = CreatePillValueEditor(92, 105, 70, statePanel);
+        _txtMacroRepeatDelay = CreatePillValueEditor(92, 105, 110, statePanel);
         ConfigureMacroValueEditor(_txtMacroRepeatDelay);
         _txtMacroRepeatDelay.ValueCommitted += (_, _) => CommitMacroPlaybackOptions();
-        _lblMacroMilliseconds = CreateMacroSettingLabel(L("Macros.MillisecondsShort"), 170, 109, 35);
+        _cmbMacroRepeatDelayUnit = new PillDropdown
+        {
+            Left = 210,
+            Top = 105,
+            Width = 74,
+            Height = 32,
+            Font = UiTheme.CreateFont("Segoe UI", 11.5f),
+            FillColor = UiTheme.Surface,
+            BackColor = statePanel.BackColor,
+            BorderColor = UiTheme.BorderSoft,
+            Radius = 9
+        };
+        _cmbMacroRepeatDelayUnit.SetItems([L("Macros.SleepMilliseconds"), L("Macros.SleepSeconds")]);
+        _cmbMacroRepeatDelayUnit.SelectedIndex = 0;
+        _cmbMacroRepeatDelayUnit.SelectedIndexChanged += (_, _) => ChangeMacroRepeatDelayUnit();
 
         _lblMacroStartDelay = CreateMacroSettingLabel(L("Macros.StartDelay"), 20, 145, 136);
         _txtMacroStartDelay = CreatePillValueEditor(160, 141, 50, statePanel);
@@ -236,7 +254,7 @@ public sealed partial class MainForm
         statePanel.Controls.Add(_lblMacroRepeat);
         statePanel.Controls.Add(_lblMacroLoop);
         statePanel.Controls.Add(_lblMacroRepeatDelay);
-        statePanel.Controls.Add(_lblMacroMilliseconds);
+        statePanel.Controls.Add(_cmbMacroRepeatDelayUnit);
         statePanel.Controls.Add(_lblMacroStartDelay);
         statePanel.Controls.Add(_lblMacroSeconds);
         statePanel.Controls.Add(_lblMacroBackgroundMouse);
@@ -1058,6 +1076,7 @@ public sealed partial class MainForm
         _btnMacroBackgroundHelp.Enabled = !busy;
         _txtMacroRepeatCount.Enabled = hasMacro && !busy && !_chkMacroRepeatForever.Checked;
         _txtMacroRepeatDelay.Enabled = hasMacro && !busy;
+        _cmbMacroRepeatDelayUnit.Enabled = hasMacro && !busy;
         _txtMacroStartDelay.Enabled = hasMacro && !busy;
     }
 
@@ -1131,7 +1150,7 @@ public sealed partial class MainForm
         _chkMacroRepeatForever.Visible = visible;
         _lblMacroRepeatDelay.Visible = visible;
         _txtMacroRepeatDelay.Visible = visible;
-        _lblMacroMilliseconds.Visible = visible;
+        _cmbMacroRepeatDelayUnit.Visible = visible;
         _lblMacroStartDelay.Visible = visible;
         _txtMacroStartDelay.Visible = visible;
         _lblMacroSeconds.Visible = visible;
@@ -1149,7 +1168,14 @@ public sealed partial class MainForm
         try
         {
             _txtMacroRepeatCount.Text = (macro?.RepeatCount ?? 1).ToString();
-            _txtMacroRepeatDelay.Text = (macro?.RepeatDelayMilliseconds ?? 0).ToString();
+            if (_macroRepeatDelayUnitMacroId != macro?.Id)
+            {
+                _macroRepeatDelayUnitMacroId = macro?.Id;
+                _macroRepeatDelayUnitIndex = macro?.RepeatDelayMilliseconds >= 1000 ? 1 : 0;
+            }
+            _cmbMacroRepeatDelayUnit.SelectedIndex = _macroRepeatDelayUnitIndex;
+            _txtMacroRepeatDelay.Text = FormatMacroRepeatDelay(macro?.RepeatDelayMilliseconds ?? 0,
+                _macroRepeatDelayUnitIndex == 1);
             _txtMacroStartDelay.Text = (macro?.PlaybackStartDelaySeconds ?? 3).ToString();
             _chkMacroRepeatForever.Checked = macro?.RepeatIndefinitely ?? false;
             _chkMacroBackgroundMouse.Checked = macro?.BackgroundMousePlayback ?? false;
@@ -1178,11 +1204,10 @@ public sealed partial class MainForm
             macro.RepeatCount,
             1,
             MacroDefinition.MaximumRepeatCount);
-        var repeatDelay = ParseMacroSetting(
+        var repeatDelay = ParseMacroRepeatDelay(
             _txtMacroRepeatDelay,
             macro.RepeatDelayMilliseconds,
-            0,
-            MacroDefinition.MaximumRepeatDelayMilliseconds);
+            _macroRepeatDelayUnitIndex == 1);
         var repeatIndefinitely = _chkMacroRepeatForever.Checked;
         var startDelay = ParseMacroSetting(
             _txtMacroStartDelay,
@@ -1240,6 +1265,42 @@ public sealed partial class MainForm
         return int.TryParse(editor.InputText, out var value)
             ? Math.Clamp(value, minimum, maximum)
             : Math.Clamp(fallback, minimum, maximum);
+    }
+
+    private void ChangeMacroRepeatDelayUnit()
+    {
+        if (_syncingMacroPlaybackOptions) return;
+        if (_macroSaveInProgress || IsMacroSessionActive())
+        {
+            SyncMacroPlaybackOptions(GetSelectedMacro());
+            return;
+        }
+
+        var milliseconds = ParseMacroRepeatDelay(_txtMacroRepeatDelay,
+            GetSelectedMacro()?.RepeatDelayMilliseconds ?? 0, _macroRepeatDelayUnitIndex == 1);
+        _macroRepeatDelayUnitIndex = _cmbMacroRepeatDelayUnit.SelectedIndex;
+        _txtMacroRepeatDelay.Text = FormatMacroRepeatDelay(milliseconds, _macroRepeatDelayUnitIndex == 1);
+    }
+
+    private static string FormatMacroRepeatDelay(int milliseconds, bool seconds)
+    {
+        return seconds
+            ? (milliseconds / 1000m).ToString("0.###", CultureInfo.CurrentCulture)
+            : milliseconds.ToString(CultureInfo.CurrentCulture);
+    }
+
+    private static int ParseMacroRepeatDelay(PillValueEditor editor, int fallback, bool seconds)
+    {
+        const NumberStyles style = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;
+        var text = editor.InputText.Trim();
+        if (!decimal.TryParse(text, style, CultureInfo.CurrentCulture, out var value) &&
+            !decimal.TryParse(text, style, CultureInfo.InvariantCulture, out value))
+        {
+            return Math.Clamp(fallback, 0, MacroDefinition.MaximumRepeatDelayMilliseconds);
+        }
+        var factor = seconds ? 1000m : 1m;
+        value = Math.Clamp(value, 0m, MacroDefinition.MaximumRepeatDelayMilliseconds / factor);
+        return (int)Math.Round(value * factor, 0, MidpointRounding.AwayFromZero);
     }
 
     private bool IsMacroSessionActive()
