@@ -1,10 +1,7 @@
 (() => {
-  const FALLBACK_VERSION = 'v1.0.9';
+  const FALLBACK_VERSION = document.querySelector('[data-release-version]')?.textContent.trim() || '';
   const RELEASE_URL = 'https://github.com/Kofge1/Kofge-Clicker/releases/latest';
   const DIRECT_DOWNLOAD_URL = 'https://github.com/Kofge1/Kofge-Clicker/releases/latest/download/Kofge-Clicker.exe';
-  const RELEASE_API = 'https://api.github.com/repos/Kofge1/Kofge-Clicker/releases/latest';
-  const RELEASE_CACHE_KEY = 'kofge-latest-release-v1';
-  const RELEASE_CACHE_TTL = 30 * 60 * 1000;
   const isRu = document.documentElement.lang === 'ru';
   const scriptBase = (() => {
     try {
@@ -188,8 +185,8 @@
     if (!node) return;
     try {
       const data = JSON.parse(node.textContent || '{}');
-      data.softwareVersion = info.version || FALLBACK_VERSION;
-      data.downloadUrl = info.downloadUrl || info.releaseUrl || RELEASE_URL;
+      data.softwareVersion = (info.version || FALLBACK_VERSION).replace(/^v/i, '');
+      data.downloadUrl = info.downloadUrl || DIRECT_DOWNLOAD_URL;
       node.textContent = JSON.stringify(data, null, 2);
     } catch {}
   };
@@ -198,7 +195,7 @@
     const version = info.version || FALLBACK_VERSION;
     document.querySelectorAll('[data-release-version]').forEach((node) => { node.textContent = version; });
     document.querySelectorAll('[data-release-notes]').forEach((node) => { node.href = info.releaseUrl || RELEASE_URL; });
-    document.querySelectorAll('[data-release-download]').forEach((node) => { node.href = info.downloadUrl || info.releaseUrl || RELEASE_URL; });
+    document.querySelectorAll('[data-release-download]').forEach((node) => { node.href = info.downloadUrl || DIRECT_DOWNLOAD_URL; });
     const fileNode = document.querySelector('[data-release-file]');
     if (fileNode && info.fileName) fileNode.textContent = info.fileName;
     const size = humanSize(info.size);
@@ -215,39 +212,22 @@
     updateStructuredData(info);
   };
 
-  const normalizeRelease = (release) => {
-    const assets = Array.isArray(release?.assets) ? release.assets : [];
-    const asset = assets.find((item) => item?.name === 'Kofge-Clicker.exe')
-      || assets.find((item) => /\.exe$/i.test(item?.name || '')) || null;
-    return {
-      version: release?.tag_name || FALLBACK_VERSION,
-      releaseUrl: release?.html_url || RELEASE_URL,
-      publishedAt: release?.published_at || release?.created_at || null,
-      fileName: asset?.name || 'Kofge-Clicker.exe',
-      size: Number(asset?.size) || 0,
-      digest: typeof asset?.digest === 'string' ? asset.digest : null,
-      downloadUrl: asset?.browser_download_url || release?.html_url || RELEASE_URL
-    };
-  };
-
   const loadReleaseInfo = async () => {
+    // Keep the published HTML usable even when metadata cannot be fetched.
     try {
-      const cached = JSON.parse(localStorage.getItem(RELEASE_CACHE_KEY) || 'null');
-      if (cached?.savedAt && cached?.info && Date.now() - cached.savedAt < RELEASE_CACHE_TTL) {
-        applyReleaseInfo(cached.info);
-        return;
-      }
-    } catch {}
-
-    try {
-      const response = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-      if (!response.ok) throw new Error(`GitHub API ${response.status}`);
-      const info = normalizeRelease(await response.json());
+      const response = await fetch(new URL('latest-release.json', scriptBase), { cache: 'no-store' });
+      if (!response.ok) return;
+      const info = await response.json();
+      if (!/^v\d+\.\d+\.\d+(?:\.\d+)?$/.test(info?.version) ||
+          info.fileName !== 'Kofge-Clicker.exe' || !Number.isSafeInteger(info.size) || info.size <= 0 ||
+          (info.digest !== null && !/^sha256:[a-f\d]{64}$/i.test(info.digest)) ||
+          typeof info.downloadUrl !== 'string' ||
+          !info.downloadUrl.startsWith('https://github.com/Kofge1/Kofge-Clicker/releases/download/') ||
+          !info.downloadUrl.endsWith('/Kofge-Clicker.exe') ||
+          typeof info.releaseUrl !== 'string' ||
+          !info.releaseUrl.startsWith('https://github.com/Kofge1/Kofge-Clicker/releases/tag/')) return;
       applyReleaseInfo(info);
-      try { localStorage.setItem(RELEASE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), info })); } catch {}
-    } catch {
-      applyReleaseInfo({ version: FALLBACK_VERSION, releaseUrl: RELEASE_URL, downloadUrl: DIRECT_DOWNLOAD_URL });
-    }
+    } catch {}
   };
 
   const initMainEnhancements = () => {

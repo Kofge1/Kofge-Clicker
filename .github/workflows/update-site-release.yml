@@ -1,0 +1,51 @@
+name: Update website release
+
+on:
+  release:
+    types: [published, edited, deleted]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-site-release.yml'
+      - 'scripts/update-site-release.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: website-release-sync
+  cancel-in-progress: false
+
+jobs:
+  synchronize:
+    if: github.event_name != 'release' || (!github.event.release.draft && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test release data and website fallback
+        run: node --test tests/website/downloads.test.cjs tests/website/release-data.test.cjs
+      - name: Synchronize latest published release
+        run: node scripts/update-site-release.cjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit release metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/latest-release.json docs/index.html docs/ru/index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync website with latest published release"
+            git push origin main
+          fi
+      - name: Publish updated branch-based Pages site
+        run: node scripts/update-site-release.cjs --request-pages-build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
